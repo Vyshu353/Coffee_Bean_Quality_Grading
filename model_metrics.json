@@ -1,0 +1,40 @@
+{
+    "MLP": {
+        "accuracy": 93.25,
+        "loss": 0.3503,
+        "test_images": 400,
+        "correct_predictions": 373,
+        "class_accuracy": {
+            "Dark": 97.0,
+            "Green": 91.0,
+            "Light": 95.0,
+            "Medium": 90.0
+        },
+        "confusion_matrix": [
+            [
+                97,
+                0,
+                0,
+                3
+            ],
+            [
+                0,
+                91,
+                8,
+                1
+            ],
+            [
+                0,
+                3,
+                95,
+                2
+            ],
+            [
+                6,
+                0,
+                4,
+                90
+            ]
+        ]
+    }
+}
