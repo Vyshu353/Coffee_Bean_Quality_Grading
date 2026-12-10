@@ -1,5 +1,6 @@
 
 import os
+import json
 import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
@@ -19,7 +20,24 @@ from preprocessing import X_train, y_train, X_test, y_test
 
 
 # ==================================================
-# 1. LOAD DATASET
+# 1. PROJECT DIRECTORIES
+# ==================================================
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+HISTORY_DIR = os.path.join(BASE_DIR, "model_histories")
+GRAPH_DIR = os.path.join(BASE_DIR, "graphs")
+
+os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(GRAPH_DIR, exist_ok=True)
+
+
+# ==================================================
+# 2. LOAD DATASET
 # ==================================================
 
 print("Dataset loaded successfully!")
@@ -29,7 +47,7 @@ print("Testing images:", X_test.shape)
 
 
 # ==================================================
-# 2. PREPARE DATA
+# 3. PREPARE DATA
 # ==================================================
 
 # ConvNeXt expects pixel values in the 0-255 range.
@@ -46,7 +64,7 @@ X_train_new, X_val, y_train_new, y_val = train_test_split(
 
 
 # ==================================================
-# 3. ENCODE LABELS
+# 4. ENCODE LABELS
 # ==================================================
 
 y_train_encoded = to_categorical(y_train_new, num_classes=4)
@@ -55,7 +73,7 @@ y_test_encoded = to_categorical(y_test, num_classes=4)
 
 
 # ==================================================
-# 4. BUILD CONVNEXT-TINY
+# 5. BUILD CONVNEXT-TINY
 # ==================================================
 
 base_model = ConvNeXtTiny(
@@ -69,11 +87,8 @@ base_model.trainable = False
 inputs = Input(shape=(128, 128, 3))
 
 x = base_model(inputs, training=False)
-
 x = GlobalAveragePooling2D()(x)
-
 x = Dense(128, activation="relu")(x)
-
 x = Dropout(0.4)(x)
 
 outputs = Dense(4, activation="softmax")(x)
@@ -82,7 +97,7 @@ model = Model(inputs, outputs)
 
 
 # ==================================================
-# 5. COMPILE MODEL
+# 6. COMPILE MODEL
 # ==================================================
 
 model.compile(
@@ -95,7 +110,7 @@ model.summary()
 
 
 # ==================================================
-# 6. CALLBACKS
+# 7. CALLBACKS
 # ==================================================
 
 early_stop = EarlyStopping(
@@ -113,7 +128,7 @@ reduce_lr = ReduceLROnPlateau(
 
 
 # ==================================================
-# 7. TRAIN MODEL
+# 8. TRAIN MODEL
 # ==================================================
 
 print("\nStarting ConvNeXt-Tiny Training...\n")
@@ -130,7 +145,7 @@ history = model.fit(
 
 
 # ==================================================
-# 8. EVALUATE MODEL
+# 9. EVALUATE MODEL
 # ==================================================
 
 print("\nEvaluating ConvNeXt-Tiny...")
@@ -146,16 +161,8 @@ print("ConvNeXt-Tiny Test Loss:", test_loss)
 
 
 # ==================================================
-# 9. SAVE MODEL
+# 10. SAVE MODEL
 # ==================================================
-
-BASE_DIR = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
-
-MODEL_DIR = os.path.join(BASE_DIR, "models")
-
-os.makedirs(MODEL_DIR, exist_ok=True)
 
 model_path = os.path.join(
     MODEL_DIR,
@@ -168,7 +175,27 @@ print("\nModel saved at:", model_path)
 
 
 # ==================================================
-# 10. ACCURACY GRAPH
+# 11. SAVE TRAINING HISTORY
+# ==================================================
+
+history_data = {
+    key: [float(value) for value in values]
+    for key, values in history.history.items()
+}
+
+history_path = os.path.join(
+    HISTORY_DIR,
+    "convnext_tiny_history.json"
+)
+
+with open(history_path, "w") as file:
+    json.dump(history_data, file, indent=4)
+
+print("Training history saved at:", history_path)
+
+
+# ==================================================
+# 12. ACCURACY GRAPH
 # ==================================================
 
 plt.figure(figsize=(8, 5))
@@ -189,11 +216,16 @@ plt.ylabel("Accuracy")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "convnext_tiny_accuracy.png")
+)
+
 plt.show()
+plt.close()
 
 
 # ==================================================
-# 11. LOSS GRAPH
+# 13. LOSS GRAPH
 # ==================================================
 
 plt.figure(figsize=(8, 5))
@@ -214,15 +246,22 @@ plt.ylabel("Loss")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "convnext_tiny_loss.png")
+)
+
 plt.show()
+plt.close()
 
 
 # ==================================================
-# 12. COMPLETION
+# 14. COMPLETION
 # ==================================================
 
 print("\n" + "=" * 45)
 print("CONVNEXT-TINY TRAINING COMPLETED!")
 print("Test Accuracy:", round(test_accuracy * 100, 2), "%")
 print("Model saved successfully!")
+print("Training history saved successfully!")
+print("Accuracy and Loss graphs saved!")
 print("=" * 45)

@@ -1,5 +1,6 @@
 
 import os
+import json
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -16,12 +17,29 @@ from tensorflow.keras.layers import (
 from tensorflow.keras.utils import to_categorical
 from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 
-
-# ==================================================
-# 1. IMPORT DATASET
-# ==================================================
-
 from preprocessing import X_train, y_train, X_test, y_test
+
+
+# ==================================================
+# 1. PROJECT DIRECTORIES
+# ==================================================
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+HISTORY_DIR = os.path.join(BASE_DIR, "model_histories")
+GRAPH_DIR = os.path.join(BASE_DIR, "graphs")
+
+os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(GRAPH_DIR, exist_ok=True)
+
+
+# ==================================================
+# 2. IMPORT DATASET
+# ==================================================
 
 print("Dataset loaded successfully!")
 
@@ -30,7 +48,7 @@ print("Testing data:", X_test.shape)
 
 
 # ==================================================
-# 2. CORRECT INPUT SCALING
+# 3. CORRECT INPUT SCALING
 # ==================================================
 
 # preprocessing.py normalizes images to 0-1.
@@ -41,7 +59,7 @@ X_test = X_test.astype("float32") * 255.0
 
 
 # ==================================================
-# 3. SPLIT TRAINING AND VALIDATION DATA
+# 4. SPLIT TRAINING AND VALIDATION DATA
 # ==================================================
 
 X_train_new, X_val, y_train_new, y_val = train_test_split(
@@ -54,7 +72,7 @@ X_train_new, X_val, y_train_new, y_val = train_test_split(
 
 
 # ==================================================
-# 4. ENCODE LABELS
+# 5. ENCODE LABELS
 # ==================================================
 
 y_train_encoded = to_categorical(y_train_new, num_classes=4)
@@ -63,7 +81,7 @@ y_test_encoded = to_categorical(y_test, num_classes=4)
 
 
 # ==================================================
-# 5. BUILD EFFICIENTNETB0 MODEL
+# 6. BUILD EFFICIENTNETB0 MODEL
 # ==================================================
 
 base_model = EfficientNetB0(
@@ -72,17 +90,13 @@ base_model = EfficientNetB0(
     input_shape=(128, 128, 3)
 )
 
-# Freeze pretrained layers
 base_model.trainable = False
 
 inputs = Input(shape=(128, 128, 3))
 
 x = base_model(inputs, training=False)
-
 x = GlobalAveragePooling2D()(x)
-
 x = Dense(128, activation="relu")(x)
-
 x = Dropout(0.4)(x)
 
 outputs = Dense(4, activation="softmax")(x)
@@ -91,7 +105,7 @@ model = Model(inputs=inputs, outputs=outputs)
 
 
 # ==================================================
-# 6. COMPILE MODEL
+# 7. COMPILE MODEL
 # ==================================================
 
 model.compile(
@@ -104,7 +118,7 @@ model.summary()
 
 
 # ==================================================
-# 7. CALLBACKS
+# 8. CALLBACKS
 # ==================================================
 
 early_stop = EarlyStopping(
@@ -122,7 +136,7 @@ reduce_lr = ReduceLROnPlateau(
 
 
 # ==================================================
-# 8. TRAIN MODEL
+# 9. TRAIN MODEL
 # ==================================================
 
 print("\nStarting EfficientNetB0 Training...\n")
@@ -139,7 +153,7 @@ history = model.fit(
 
 
 # ==================================================
-# 9. EVALUATE MODEL
+# 10. EVALUATE MODEL
 # ==================================================
 
 print("\nEvaluating EfficientNetB0...")
@@ -155,16 +169,8 @@ print("EfficientNetB0 Test Loss:", test_loss)
 
 
 # ==================================================
-# 10. SAVE TRAINED MODEL
+# 11. SAVE TRAINED MODEL
 # ==================================================
-
-BASE_DIR = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
-
-MODEL_DIR = os.path.join(BASE_DIR, "models")
-
-os.makedirs(MODEL_DIR, exist_ok=True)
 
 model_path = os.path.join(
     MODEL_DIR,
@@ -177,7 +183,27 @@ print("\nModel saved at:", model_path)
 
 
 # ==================================================
-# 11. PLOT TRAINING ACCURACY
+# 12. SAVE TRAINING HISTORY
+# ==================================================
+
+history_data = {
+    key: [float(value) for value in values]
+    for key, values in history.history.items()
+}
+
+history_path = os.path.join(
+    HISTORY_DIR,
+    "efficientnetb0_history.json"
+)
+
+with open(history_path, "w") as file:
+    json.dump(history_data, file, indent=4)
+
+print("Training history saved at:", history_path)
+
+
+# ==================================================
+# 13. PLOT TRAINING ACCURACY
 # ==================================================
 
 plt.figure(figsize=(8, 5))
@@ -199,11 +225,16 @@ plt.ylabel("Accuracy")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "efficientnetb0_accuracy.png")
+)
+
 plt.show()
+plt.close()
 
 
 # ==================================================
-# 12. PLOT TRAINING LOSS
+# 14. PLOT TRAINING LOSS
 # ==================================================
 
 plt.figure(figsize=(8, 5))
@@ -225,15 +256,22 @@ plt.ylabel("Loss")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "efficientnetb0_loss.png")
+)
+
 plt.show()
+plt.close()
 
 
 # ==================================================
-# 13. TRAINING COMPLETED
+# 15. TRAINING COMPLETED
 # ==================================================
 
 print("\n" + "=" * 45)
 print("EFFICIENTNETB0 TRAINING COMPLETED!")
 print("Test Accuracy:", round(test_accuracy * 100, 2), "%")
 print("Model saved successfully!")
+print("Training history saved successfully!")
+print("Accuracy and Loss graphs saved!")
 print("=" * 45)

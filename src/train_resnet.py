@@ -1,5 +1,6 @@
 
 import os
+import json
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -22,14 +23,29 @@ from preprocessing import X_train, y_train, X_test, y_test
 
 
 # --------------------------------------------------
-# 1. Prepare data for ResNet50
+# 1. Project directories
 # --------------------------------------------------
 
-# Original preprocessing.py gives values between 0 and 1.
-# ResNet50 preprocessing expects pixel values in 0-255 scale.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+HISTORY_DIR = os.path.join(BASE_DIR, "model_histories")
+GRAPH_DIR = os.path.join(BASE_DIR, "graphs")
+
+os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(GRAPH_DIR, exist_ok=True)
+
+
+# --------------------------------------------------
+# 2. Prepare data for ResNet50
+# --------------------------------------------------
 
 X = preprocess_input(X_train.astype("float32") * 255.0)
-X_test_resnet = preprocess_input(X_test.astype("float32") * 255.0)
+
+X_test_resnet = preprocess_input(
+    X_test.astype("float32") * 255.0
+)
 
 X_train_new, X_val, y_train_new, y_val = train_test_split(
     X,
@@ -41,7 +57,7 @@ X_train_new, X_val, y_train_new, y_val = train_test_split(
 
 
 # --------------------------------------------------
-# 2. Load pretrained ResNet50
+# 3. Load pretrained ResNet50
 # --------------------------------------------------
 
 base_model = ResNet50(
@@ -50,12 +66,11 @@ base_model = ResNet50(
     input_shape=(128, 128, 3)
 )
 
-# Freeze pretrained layers
 base_model.trainable = False
 
 
 # --------------------------------------------------
-# 3. Build classification model
+# 4. Build classification model
 # --------------------------------------------------
 
 model = Sequential([
@@ -69,7 +84,7 @@ model = Sequential([
 
 
 # --------------------------------------------------
-# 4. Compile model
+# 5. Compile model
 # --------------------------------------------------
 
 model.compile(
@@ -80,7 +95,7 @@ model.compile(
 
 
 # --------------------------------------------------
-# 5. Early stopping
+# 6. Early stopping
 # --------------------------------------------------
 
 early_stop = EarlyStopping(
@@ -91,14 +106,14 @@ early_stop = EarlyStopping(
 
 
 # --------------------------------------------------
-# 6. Model summary
+# 7. Model summary
 # --------------------------------------------------
 
 model.summary()
 
 
 # --------------------------------------------------
-# 7. Train ResNet50
+# 8. Train ResNet50
 # --------------------------------------------------
 
 history = model.fit(
@@ -113,7 +128,7 @@ history = model.fit(
 
 
 # --------------------------------------------------
-# 8. Evaluate model
+# 9. Evaluate model
 # --------------------------------------------------
 
 test_loss, test_accuracy = model.evaluate(
@@ -122,31 +137,57 @@ test_loss, test_accuracy = model.evaluate(
     verbose=1
 )
 
-print("ResNet50 Test Accuracy:", test_accuracy)
+print("\nResNet50 Test Accuracy:", test_accuracy)
+print("ResNet50 Test Loss:", test_loss)
 
 
 # --------------------------------------------------
-# 9. Save model
+# 10. Save trained model
 # --------------------------------------------------
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_DIR = os.path.join(BASE_DIR, "models")
-
-os.makedirs(MODEL_DIR, exist_ok=True)
-
-model.save(
-    os.path.join(MODEL_DIR, "coffee_bean_resnet50.keras")
+model_path = os.path.join(
+    MODEL_DIR,
+    "coffee_bean_resnet50.keras"
 )
 
+model.save(model_path)
+
 
 # --------------------------------------------------
-# 10. Plot accuracy
+# 11. Save training history as JSON
+# --------------------------------------------------
+
+history_data = {
+    key: [float(value) for value in values]
+    for key, values in history.history.items()
+}
+
+history_path = os.path.join(
+    HISTORY_DIR,
+    "resnet50_history.json"
+)
+
+with open(history_path, "w") as file:
+    json.dump(history_data, file, indent=4)
+
+print("Training history saved:", history_path)
+
+
+# --------------------------------------------------
+# 12. Plot accuracy
 # --------------------------------------------------
 
 plt.figure(figsize=(8, 5))
 
-plt.plot(history.history["accuracy"], label="Training Accuracy")
-plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+plt.plot(
+    history.history["accuracy"],
+    label="Training Accuracy"
+)
+
+plt.plot(
+    history.history["val_accuracy"],
+    label="Validation Accuracy"
+)
 
 plt.title("ResNet50 Model Accuracy")
 plt.xlabel("Epochs")
@@ -154,9 +195,49 @@ plt.ylabel("Accuracy")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "resnet50_accuracy.png")
+)
+
 plt.show()
 
 
+# --------------------------------------------------
+# 13. Plot loss
+# --------------------------------------------------
+
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+    history.history["loss"],
+    label="Training Loss"
+)
+
+plt.plot(
+    history.history["val_loss"],
+    label="Validation Loss"
+)
+
+plt.title("ResNet50 Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.legend()
+plt.grid()
+
+plt.savefig(
+    os.path.join(GRAPH_DIR, "resnet50_loss.png")
+)
+
+plt.show()
+
+
+# --------------------------------------------------
+# 14. Completion message
+# --------------------------------------------------
+
+print("\n===================================")
 print("RESNET50 TRAINING COMPLETED!")
 print("Model saved successfully!")
-
+print("History saved successfully!")
+print("Accuracy and Loss graphs saved!")
+print("===================================")

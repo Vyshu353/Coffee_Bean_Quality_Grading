@@ -1,7 +1,9 @@
+
 import os
 import json
 import numpy as np
 import tensorflow as tf
+import matplotlib.pyplot as plt
 
 from tensorflow.keras import Sequential
 from tensorflow.keras.layers import (
@@ -14,6 +16,7 @@ from tensorflow.keras.callbacks import (
     EarlyStopping,
     ReduceLROnPlateau
 )
+
 
 # =====================================================
 # 1. PROJECT PATHS
@@ -31,11 +34,19 @@ TEST_DIR = os.path.join(
     BASE_DIR, "dataset", "test"
 )
 
-MODEL_DIR = os.path.join(
-    BASE_DIR, "models"
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+
+HISTORY_DIR = os.path.join(
+    BASE_DIR, "model_histories"
+)
+
+GRAPH_DIR = os.path.join(
+    BASE_DIR, "graphs"
 )
 
 os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(GRAPH_DIR, exist_ok=True)
 
 MODEL_PATH = os.path.join(
     MODEL_DIR, "coffee_bean_mlp.keras"
@@ -43,6 +54,10 @@ MODEL_PATH = os.path.join(
 
 METRICS_PATH = os.path.join(
     BASE_DIR, "model_metrics.json"
+)
+
+HISTORY_PATH = os.path.join(
+    HISTORY_DIR, "mlp_history.json"
 )
 
 CLASSES = [
@@ -262,12 +277,36 @@ accuracy_percent = correct / total * 100
 model.save(MODEL_PATH)
 
 print("\nMLP MODEL SAVED SUCCESSFULLY!")
-
 print("Model path:", MODEL_PATH)
 
 
 # =====================================================
-# 10. SAVE EVALUATION RESULTS
+# 10. SAVE TRAINING HISTORY
+# =====================================================
+
+history_data = {
+    key: [float(value) for value in values]
+    for key, values in history.history.items()
+}
+
+with open(
+    HISTORY_PATH,
+    "w",
+    encoding="utf-8"
+) as file:
+
+    json.dump(
+        history_data,
+        file,
+        indent=4
+    )
+
+print("\nMLP training history saved!")
+print("History path:", HISTORY_PATH)
+
+
+# =====================================================
+# 11. SAVE EVALUATION RESULTS
 # =====================================================
 
 result = {
@@ -322,9 +361,73 @@ with open(
         indent=4
     )
 
+print("MLP evaluation metrics saved!")
+
 
 # =====================================================
-# 11. FINAL OUTPUT
+# 12. TRAINING ACCURACY GRAPH
+# =====================================================
+
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+    history.history["accuracy"],
+    label="Training Accuracy"
+)
+
+plt.plot(
+    history.history["val_accuracy"],
+    label="Validation Accuracy"
+)
+
+plt.title("MLP Model Accuracy")
+plt.xlabel("Epochs")
+plt.ylabel("Accuracy")
+
+plt.legend()
+plt.grid()
+
+plt.savefig(
+    os.path.join(GRAPH_DIR, "mlp_accuracy.png")
+)
+
+plt.show()
+plt.close()
+
+
+# =====================================================
+# 13. TRAINING LOSS GRAPH
+# =====================================================
+
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+    history.history["loss"],
+    label="Training Loss"
+)
+
+plt.plot(
+    history.history["val_loss"],
+    label="Validation Loss"
+)
+
+plt.title("MLP Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+
+plt.legend()
+plt.grid()
+
+plt.savefig(
+    os.path.join(GRAPH_DIR, "mlp_loss.png")
+)
+
+plt.show()
+plt.close()
+
+
+# =====================================================
+# 14. FINAL OUTPUT
 # =====================================================
 
 print("\n" + "=" * 45)
@@ -350,6 +453,8 @@ for category, value in class_accuracy.items():
     print(category, ":", value, "%")
 
 print("\nModel saved successfully.")
+print("History saved successfully.")
 print("Metrics saved successfully.")
+print("Accuracy and Loss graphs saved.")
 
 print("\nProcess finished successfully!")

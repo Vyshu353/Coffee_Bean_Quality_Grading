@@ -1,4 +1,6 @@
+
 import os
+import json
 import matplotlib.pyplot as plt
 
 from sklearn.model_selection import train_test_split
@@ -18,7 +20,27 @@ from tensorflow.keras.callbacks import EarlyStopping
 from preprocessing import X_train, y_train
 
 
-# Split data with equal class representation
+# ==================================================
+# 1. PROJECT DIRECTORIES
+# ==================================================
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+HISTORY_DIR = os.path.join(BASE_DIR, "model_histories")
+GRAPH_DIR = os.path.join(BASE_DIR, "graphs")
+
+os.makedirs(MODEL_DIR, exist_ok=True)
+os.makedirs(HISTORY_DIR, exist_ok=True)
+os.makedirs(GRAPH_DIR, exist_ok=True)
+
+
+# ==================================================
+# 2. SPLIT DATASET
+# ==================================================
+
 X_train_new, X_val, y_train_new, y_val = train_test_split(
     X_train,
     y_train,
@@ -27,12 +49,19 @@ X_train_new, X_val, y_train_new, y_val = train_test_split(
     stratify=y_train
 )
 
-# Convert labels into categorical format
+
+# ==================================================
+# 3. ENCODE LABELS
+# ==================================================
+
 y_train_encoded = to_categorical(y_train_new, num_classes=4)
 y_val_encoded = to_categorical(y_val, num_classes=4)
 
 
-# Build CNN model
+# ==================================================
+# 4. BUILD CNN MODEL
+# ==================================================
+
 model = Sequential([
 
     Input(shape=(128, 128, 3)),
@@ -56,7 +85,10 @@ model = Sequential([
 ])
 
 
-# Compile model
+# ==================================================
+# 5. COMPILE MODEL
+# ==================================================
+
 model.compile(
     optimizer="adam",
     loss="categorical_crossentropy",
@@ -64,7 +96,10 @@ model.compile(
 )
 
 
-# Early stopping
+# ==================================================
+# 6. EARLY STOPPING
+# ==================================================
+
 early_stop = EarlyStopping(
     monitor="val_loss",
     patience=4,
@@ -72,11 +107,19 @@ early_stop = EarlyStopping(
 )
 
 
-# Display model summary
+# ==================================================
+# 7. MODEL SUMMARY
+# ==================================================
+
 model.summary()
 
 
-# Train CNN
+# ==================================================
+# 8. TRAIN CNN
+# ==================================================
+
+print("\nStarting CNN Training...\n")
+
 history = model.fit(
     X_train_new,
     y_train_encoded,
@@ -88,20 +131,55 @@ history = model.fit(
 )
 
 
-# Save model
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_DIR = os.path.join(BASE_DIR, "models")
+# ==================================================
+# 9. SAVE TRAINED MODEL
+# ==================================================
 
-os.makedirs(MODEL_DIR, exist_ok=True)
+model_path = os.path.join(
+    MODEL_DIR,
+    "coffee_bean_cnn.keras"
+)
 
-model.save(os.path.join(MODEL_DIR, "coffee_bean_cnn.keras"))
+model.save(model_path)
+
+print("CNN model saved:", model_path)
 
 
-# Plot accuracy
+# ==================================================
+# 10. SAVE TRAINING HISTORY
+# ==================================================
+
+history_data = {
+    key: [float(value) for value in values]
+    for key, values in history.history.items()
+}
+
+history_path = os.path.join(
+    HISTORY_DIR,
+    "cnn_history.json"
+)
+
+with open(history_path, "w") as file:
+    json.dump(history_data, file, indent=4)
+
+print("CNN training history saved:", history_path)
+
+
+# ==================================================
+# 11. PLOT ACCURACY
+# ==================================================
+
 plt.figure(figsize=(8, 5))
 
-plt.plot(history.history["accuracy"], label="Training Accuracy")
-plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+plt.plot(
+    history.history["accuracy"],
+    label="Training Accuracy"
+)
+
+plt.plot(
+    history.history["val_accuracy"],
+    label="Validation Accuracy"
+)
 
 plt.title("CNN Model Accuracy")
 plt.xlabel("Epochs")
@@ -109,8 +187,51 @@ plt.ylabel("Accuracy")
 plt.legend()
 plt.grid()
 
+plt.savefig(
+    os.path.join(GRAPH_DIR, "cnn_accuracy.png")
+)
+
 plt.show()
+plt.close()
 
 
+# ==================================================
+# 12. PLOT LOSS
+# ==================================================
+
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+    history.history["loss"],
+    label="Training Loss"
+)
+
+plt.plot(
+    history.history["val_loss"],
+    label="Validation Loss"
+)
+
+plt.title("CNN Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.legend()
+plt.grid()
+
+plt.savefig(
+    os.path.join(GRAPH_DIR, "cnn_loss.png")
+)
+
+plt.show()
+plt.close()
+
+
+# ==================================================
+# 13. TRAINING COMPLETED
+# ==================================================
+
+print("\n" + "=" * 45)
 print("CNN TRAINING COMPLETED!")
-print("Best model saved successfully.")
+print("Model saved successfully!")
+print("Training history saved successfully!")
+print("Accuracy and Loss graphs saved!")
+print("=" * 45)
